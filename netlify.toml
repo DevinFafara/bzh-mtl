@@ -8,7 +8,7 @@
 
 [build.environment]
   # Variables pour build
-  NODE_VERSION = "18"
+  NODE_VERSION = "22"
 
 [dev]
   # Configuration pour le développement local avec Netlify CLI
@@ -62,6 +62,207 @@
 
 [[redirects]]
   from = "/xmlrpc.php"
+  to = "/favicon.ico"
+  status = 404
+  force = true
+
+# Scans automatiques (bots) : rejetés en 404 par le CDN, sans appel de fonction.
+# Le joker * n'est valable qu'en fin de chemin (/dossier/*) : les fichiers sont listés un par un,
+# et le dossier nu (/.git, /phpmyadmin) est ajouté en plus de /dossier/*.
+# Aucune route du site n'est concernée (pas de /admin, /vendor… dans pages/ ni server/).
+
+# Fichiers de configuration / secrets
+[[redirects]]
+  from = "/.env"
+  to = "/favicon.ico"
+  status = 404
+  force = true
+[[redirects]]
+  from = "/.env.local"
+  to = "/favicon.ico"
+  status = 404
+  force = true
+[[redirects]]
+  from = "/.env.production"
+  to = "/favicon.ico"
+  status = 404
+  force = true
+[[redirects]]
+  from = "/.env.prod"
+  to = "/favicon.ico"
+  status = 404
+  force = true
+[[redirects]]
+  from = "/.env.development"
+  to = "/favicon.ico"
+  status = 404
+  force = true
+[[redirects]]
+  from = "/.env.dev"
+  to = "/favicon.ico"
+  status = 404
+  force = true
+[[redirects]]
+  from = "/.env.staging"
+  to = "/favicon.ico"
+  status = 404
+  force = true
+[[redirects]]
+  from = "/.env.example"
+  to = "/favicon.ico"
+  status = 404
+  force = true
+[[redirects]]
+  from = "/.env.bak"
+  to = "/favicon.ico"
+  status = 404
+  force = true
+[[redirects]]
+  from = "/.env.backup"
+  to = "/favicon.ico"
+  status = 404
+  force = true
+[[redirects]]
+  from = "/.env.old"
+  to = "/favicon.ico"
+  status = 404
+  force = true
+[[redirects]]
+  from = "/.env.save"
+  to = "/favicon.ico"
+  status = 404
+  force = true
+[[redirects]]
+  from = "/.htaccess"
+  to = "/favicon.ico"
+  status = 404
+  force = true
+[[redirects]]
+  from = "/.htpasswd"
+  to = "/favicon.ico"
+  status = 404
+  force = true
+[[redirects]]
+  from = "/.DS_Store"
+  to = "/favicon.ico"
+  status = 404
+  force = true
+
+# Dossiers cachés (dépôts, identifiants, IDE)
+[[redirects]]
+  from = "/.git"
+  to = "/favicon.ico"
+  status = 404
+  force = true
+[[redirects]]
+  from = "/.git/*"
+  to = "/favicon.ico"
+  status = 404
+  force = true
+[[redirects]]
+  from = "/.svn/*"
+  to = "/favicon.ico"
+  status = 404
+  force = true
+[[redirects]]
+  from = "/.aws/*"
+  to = "/favicon.ico"
+  status = 404
+  force = true
+[[redirects]]
+  from = "/.ssh/*"
+  to = "/favicon.ico"
+  status = 404
+  force = true
+[[redirects]]
+  from = "/.vscode/*"
+  to = "/favicon.ico"
+  status = 404
+  force = true
+[[redirects]]
+  from = "/.idea/*"
+  to = "/favicon.ico"
+  status = 404
+  force = true
+
+# PHP / phpMyAdmin / serveurs
+[[redirects]]
+  from = "/phpmyadmin"
+  to = "/favicon.ico"
+  status = 404
+  force = true
+[[redirects]]
+  from = "/phpmyadmin/*"
+  to = "/favicon.ico"
+  status = 404
+  force = true
+[[redirects]]
+  from = "/pma/*"
+  to = "/favicon.ico"
+  status = 404
+  force = true
+[[redirects]]
+  from = "/cgi-bin/*"
+  to = "/favicon.ico"
+  status = 404
+  force = true
+[[redirects]]
+  from = "/vendor/*"
+  to = "/favicon.ico"
+  status = 404
+  force = true
+[[redirects]]
+  from = "/admin.php"
+  to = "/favicon.ico"
+  status = 404
+  force = true
+[[redirects]]
+  from = "/config.php"
+  to = "/favicon.ico"
+  status = 404
+  force = true
+[[redirects]]
+  from = "/info.php"
+  to = "/favicon.ico"
+  status = 404
+  force = true
+[[redirects]]
+  from = "/phpinfo.php"
+  to = "/favicon.ico"
+  status = 404
+  force = true
+[[redirects]]
+  from = "/index.php"
+  to = "/favicon.ico"
+  status = 404
+  force = true
+[[redirects]]
+  from = "/wp-config.php"
+  to = "/favicon.ico"
+  status = 404
+  force = true
+[[redirects]]
+  from = "/wp-includes/*"
+  to = "/favicon.ico"
+  status = 404
+  force = true
+[[redirects]]
+  from = "/wordpress/*"
+  to = "/favicon.ico"
+  status = 404
+  force = true
+[[redirects]]
+  from = "/server-status"
+  to = "/favicon.ico"
+  status = 404
+  force = true
+[[redirects]]
+  from = "/server-info"
+  to = "/favicon.ico"
+  status = 404
+  force = true
+[[redirects]]
+  from = "/actuator/*"
   to = "/favicon.ico"
   status = 404
   force = true

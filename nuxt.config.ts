@@ -56,29 +56,31 @@ export default defineNuxtConfig({
     }
   },
 
-  // Pages dynamiques Sanity : SWR (cache 10 min, rafraîchi en arrière-plan)
-  // La première visite génère la page, les suivantes reçoivent le cache.
-  // Le contenu publié dans Sanity apparaît automatiquement après 10 minutes max.
+  // Pages dynamiques Sanity : cache CDN Netlify (stale-while-revalidate, rafraîchi en arrière-plan).
+  // `isr` (et non `swr`) : avec le preset netlify, seul `isr` fait poser à Nitro l'en-tête
+  // `Netlify-CDN-Cache-Control: … durable` (cache partagé entre tous les serveurs Netlify).
+  // Le contenu publié dans Sanity apparaît après 10 min max (1 h pour salles/styles/festivals).
+  // Attention : s'applique quel que soit le statut (une 404 sur /groupes/xxx est aussi cachée).
   routeRules: {
-    '/': { swr: 600 },
-    '/scene-locale': { swr: 600 },
-    '/chroniques/album-review': { swr: 600 },
-    '/chroniques/interviews': { swr: 600 },
-    '/chroniques/live-report': { swr: 600 },
-    '/chroniques/news': { swr: 600 },
-    '/articles/**': { swr: 600 },
-    '/groupes/**': { swr: 600 },
-    '/evenements/**': { swr: 600 },
-    '/festivals/**': { swr: 600 },
-    '/salles/**': { swr: 600 },
-    '/styles/**': { swr: 600 },
-    '/auteurs/**': { swr: 600 },
-    '/articles': { swr: 600 },
-    '/groupes': { swr: 600 },
-    '/evenements': { swr: 600 },
-    '/festivals': { swr: 600 },
-    '/salles': { swr: 600 },
-    '/recherche': { swr: 60 },
+    '/': { isr: 600 },
+    '/scene-locale': { isr: 600 },
+    '/chroniques/album-review': { isr: 600 },
+    '/chroniques/interviews': { isr: 600 },
+    '/chroniques/live-report': { isr: 600 },
+    '/chroniques/news': { isr: 600 },
+    '/articles/**': { isr: 600 },
+    '/groupes/**': { isr: 600 },
+    '/evenements/**': { isr: 600 },
+    '/festivals/**': { isr: 3600 },
+    '/salles/**': { isr: 3600 },
+    '/styles/**': { isr: 3600 },
+    '/auteurs/**': { isr: 600 },
+    '/articles': { isr: 600 },
+    '/groupes': { isr: 600 },
+    '/evenements': { isr: 600 },
+    '/festivals': { isr: 3600 },
+    '/salles': { isr: 3600 },
+    '/recherche': { isr: 60 },
   },
   
   modules: [

@@ -6,7 +6,15 @@ const EXCLUDED_VIDEOS: { bandName: string; videoId: string }[] = [
   { bandName: 'unsafe', videoId: 'DeWvtnwJXUM' },
 ]
 
+// Cache CDN Netlify (partagé entre serveurs) : 24 h par groupe, puis resservi pendant 7 j
+// le temps d'être rafraîchi en arrière-plan. Posé uniquement sur une réponse fiable de YouTube,
+// jamais sur une erreur ni sur un résultat vide dû à un blocage anti-bot.
+const CDN_CACHE_24H = 'public, durable, s-maxage=86400, stale-while-revalidate=604800'
+
 export default defineEventHandler(async (event) => {
+  // Clé de cache limitée au paramètre `band` (doit être identique sur toutes les réponses de l'URL)
+  setResponseHeader(event, 'Netlify-Vary', 'query=band')
+
   const query = getQuery(event)
   const bandName = query.band as string
   
@@ -187,6 +195,11 @@ export default defineEventHandler(async (event) => {
 
     // Si aucune vidéo de Bruno n'est trouvée, retourner un message d'info
     if (brunoVideos.length === 0) {
+      // videoData vide = YouTube n'a renvoyé aucun résultat exploitable (blocage anti-bot probable) :
+      // pas de cache. videoData non vide = YouTube a bien répondu, ce groupe n'a simplement pas de vidéo.
+      if (videoData.length > 0) {
+        setResponseHeader(event, 'Netlify-CDN-Cache-Control', CDN_CACHE_24H)
+      }
       return {
         videos: [],
         totalResults: 0,
@@ -197,6 +210,7 @@ export default defineEventHandler(async (event) => {
 
     const videos = brunoVideos
     
+    setResponseHeader(event, 'Netlify-CDN-Cache-Control', CDN_CACHE_24H)
     return { 
       videos, 
       totalResults: videos.length,
