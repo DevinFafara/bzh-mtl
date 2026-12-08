@@ -8,7 +8,8 @@ const autresItems = [
   { label: 'Agenda', to: '/evenements' },
   { label: 'À Propos', to: '/a-propos' },
   { label: 'Contact', to: '/contact' },
-  { label: 'News', to: '/chroniques/news' }
+  { label: 'News', to: '/chroniques/news' },
+  { label: 'Appels à la scène', to: '/appels-a-la-scene' }
 ];
 const legalItems = [
   { label: 'Mentions Légales', to: '/mentions-legales' },

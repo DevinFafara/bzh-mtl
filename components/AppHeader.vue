@@ -7,6 +7,10 @@ const sceneLocaleItems = [
   { label: 'Salles', to: '/salles' },
   { label: 'Festivals', to: '/festivals' }
 ];
+const newsItems = [
+  { label: 'Articles', to: '/chroniques/news' },
+  { label: 'Appels à la scène', to: '/appels-a-la-scene' }
+];
 const chroniquesItems = [
   { label: 'News', to: '/chroniques/news' },
   // { label: 'Album Review', to: '/chroniques/album-review' },
@@ -29,9 +33,7 @@ const chroniquesItems = [
       <div class="max-md:hidden md:flex items-center space-x-4">
         <DropdownMenu title="Scène Locale" :items="sceneLocaleItems" />
         <!-- <DropdownMenu title="Chroniques" :items="chroniquesItems" /> -->
-        <NuxtLink to="/chroniques/news"
-            class="relative font-medium text-white px-2 py-2 after:content-[''] after:absolute after:bottom-0 after:left-0 after:h-[2px] after:w-0 after:bg-white after:transition-all after:duration-300 hover:after:w-full"
-            active-class="after:w-full">News</NuxtLink>
+        <DropdownMenu title="News" :items="newsItems" />
         <NuxtLink to="/evenements"
             class="relative font-medium text-white px-2 py-2 after:content-[''] after:absolute after:bottom-0 after:left-0 after:h-[2px] after:w-0 after:bg-white after:transition-all after:duration-300 hover:after:w-full"
             active-class="after:w-full">Dates de Concerts</NuxtLink>
@@ -69,10 +71,10 @@ const chroniquesItems = [
         </div>
         </div>
         <div>
-        <span class="text-gray-400 font-semibold py-2 block">Chroniques</span>
+        <span class="text-gray-400 font-semibold py-2 block">News</span>
         <div class="flex flex-col pl-4">
             <NuxtLink 
-                v-for="item in chroniquesItems" 
+                v-for="item in newsItems" 
                 :key="item.label" 
                 :to="item.to" 
                 @click="isMobileMenuOpen = false"

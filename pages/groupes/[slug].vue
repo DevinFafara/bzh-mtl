@@ -25,7 +25,8 @@ const relatedPostsQuery = groq`*[_type == "post" && relatedBand._ref == $bandId]
   mainImage,
   publishedAt,
   articleType,
-  "author": author->name
+  "author": author->name,
+  ${APPEL_FIELDS}
 }`;
 
 // Requête pour les prochains événements où ce groupe est dans le lineup
@@ -153,9 +154,16 @@ interface Navigation {
 
 const { data: band } = await useSanityQuery<Band>(query, { slug: route.params.slug });
 
+// Document inexistant : vraie 404 (page d'erreur error.vue) au lieu d'un message en 200.
+// fatal seulement côté client : en prod, Nitro masque le message des erreurs fatales (« Server Error »).
+if (!band.value) {
+  throw createError({ statusCode: 404, message: 'Groupe non trouvé', fatal: import.meta.client });
+}
+
 // Requête pour les articles connexes (seulement si on a un groupe)
 const { data: relatedPosts } = await useSanityQuery<RelatedPost[]>(relatedPostsQuery, { 
-  bandId: band.value?._id || '' 
+  bandId: band.value?._id || '',
+  today: todayParis()
 });
 
 // Requête pour les prochains événements où ce groupe est dans le lineup
@@ -485,9 +493,6 @@ useSeoMeta({
     </div>
   </div>
 
-  <div v-else class="text-center p-16">
-    <p>Groupe non trouvé...</p>
-  </div>
 </template>
 
 <style scoped>

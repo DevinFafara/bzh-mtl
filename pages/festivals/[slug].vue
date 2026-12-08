@@ -74,6 +74,12 @@ interface Festival {
 // On passe le slug de l'URL en paramètre à la requête
 const { data: festival, pending } = await useSanityQuery<Festival>(query, { slug: route.params.slug });
 
+// Document inexistant : vraie 404 (page d'erreur error.vue) au lieu d'un message en 200.
+// fatal seulement côté client : en prod, Nitro masque le message des erreurs fatales (« Server Error »).
+if (!festival.value) {
+  throw createError({ statusCode: 404, message: 'Festival non trouvé', fatal: import.meta.client });
+}
+
 // Requête pour récupérer les événements qui référencent ce festival
 const eventsQuery = groq`*[_type == "event" && festival._ref == $festivalId] | order(dateInfo.singleDate desc, dateInfo.startDate desc) {
   _id,
@@ -394,7 +400,4 @@ const formatEventDate = (event: FestivalEvent) => {
     </div>
   </article>
 
-  <div v-else class="text-center p-16">
-    <p>Festival non trouvé.</p>
-  </div>
 </template>

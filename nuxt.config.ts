@@ -81,6 +81,7 @@ export default defineNuxtConfig({
     '/festivals': { isr: 3600 },
     '/salles': { isr: 3600 },
     '/recherche': { isr: 60 },
+    '/appels-a-la-scene': { isr: 600 },
   },
   
   modules: [

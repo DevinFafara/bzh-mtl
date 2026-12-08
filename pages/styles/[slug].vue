@@ -33,6 +33,12 @@ type StyleQueryResult = {
 };
 const { data } = await useSanityQuery<StyleQueryResult>(query, { slug: styleSlug });
 
+// Document inexistant : vraie 404 (page d'erreur error.vue) au lieu d'un message en 200.
+// fatal seulement côté client : en prod, Nitro masque le message des erreurs fatales (« Server Error »).
+if (!data.value?.style) {
+  throw createError({ statusCode: 404, message: 'Style musical non trouvé', fatal: import.meta.client });
+}
+
 const styleDetails = data.value?.style;
 const bands = data.value?.bands;
 
@@ -82,10 +88,7 @@ useSeoMeta({
         <p>Aucun groupe trouvé pour ce style pour le moment.</p>
       </div>
     </div>
-    
-    <div v-else class="text-center p-16">
-      <p>Style musical non trouvé.</p>
-    </div>
+
   </div>
 </template>
 

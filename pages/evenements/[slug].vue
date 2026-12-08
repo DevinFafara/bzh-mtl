@@ -194,6 +194,12 @@ const navigationQuery = groq`{
 // On exécute la requête
 const { data: event, pending, error } = await useSanityQuery<Event>(query, { slug: route.params.slug });
 
+// Document inexistant : vraie 404 (page d'erreur error.vue) au lieu d'un message en 200.
+// fatal seulement côté client : en prod, Nitro masque le message des erreurs fatales (« Server Error »).
+if (!event.value && !error.value) {
+  throw createError({ statusCode: 404, message: 'Événement non trouvé', fatal: import.meta.client });
+}
+
 // Requête pour la navigation (événements précédent et suivant)
 const { data: navigation } = await useSanityQuery<Navigation>(navigationQuery, {
   currentDate: event.value?.dateInfo?.singleDate || event.value?.dateInfo?.startDate || event.value?.date || ''
@@ -532,7 +538,4 @@ useSeoMeta({
     <p class="text-red-500">Une erreur est survenue lors du chargement de l'événement.</p>
   </div>
 
-  <div v-else class="text-center p-16">
-    <p>Événement non trouvé.</p>
-  </div>
 </template>

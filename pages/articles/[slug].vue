@@ -13,7 +13,8 @@ const query = groq`*[_type == "post" && slug.current == $slug][0] {
   articleType,
   "author": author->{ name, "slug": slug.current, image, citation },
   "relatedBand": relatedBand->{ _id, name, "slug": slug.current, logoImage, pressPhoto, "styles": styles[]->{ _id, title, "slug": slug.current } },
-  "relatedVenue": relatedVenue->{ _id, name, "slug": slug.current, city }
+  "relatedVenue": relatedVenue->{ _id, name, "slug": slug.current, city },
+  ${APPEL_FIELDS}
 }`;
 
 // Requête pour navigation (article précédent et suivant par date de publication)
@@ -47,7 +48,8 @@ const relatedPostsQuery = groq`*[_type == "post" && _id != $currentPostId && (
   mainImage,
   publishedAt,
   articleType,
-  "author": author->name
+  "author": author->name,
+  ${APPEL_FIELDS}
 }`;
 
 interface NavigationPost {
@@ -102,10 +104,24 @@ interface Post {
     slug?: string;
     city?: string;
   };
+  // Appel à la scène
+  appealKind?: string;
+  teaser?: string;
+  ctaLabel?: string;
+  ctaUrl?: string;
+  endDate?: string;
+  closed?: boolean;
+  appelActive?: boolean;
 }
 
 // On passe le slug de l'URL en paramètre à la requête
-const { data: post, pending } = await useSanityQuery<Post>(query, { slug: route.params.slug });
+const { data: post, pending } = await useSanityQuery<Post>(query, { slug: route.params.slug, today: todayParis() });
+
+// Document inexistant : vraie 404 (page d'erreur error.vue) au lieu d'un message en 200.
+// fatal seulement côté client : en prod, Nitro masque le message des erreurs fatales (« Server Error »).
+if (!post.value) {
+  throw createError({ statusCode: 404, message: 'Article non trouvé', fatal: import.meta.client });
+}
 
 // Requête pour la navigation (articles précédent et suivant)
 const { data: navigation } = await useSanityQuery<Navigation>(navigationQuery, {
@@ -116,8 +132,17 @@ const { data: navigation } = await useSanityQuery<Navigation>(navigationQuery, {
 const { data: relatedPosts } = await useSanityQuery<RelatedPost[]>(relatedPostsQuery, {
   currentPostId: post.value?._id || '',
   bandId: post.value?.relatedBand?._id || null,
-  venueId: post.value?.relatedVenue?._id || null
+  venueId: post.value?.relatedVenue?._id || null,
+  today: todayParis()
 });
+
+// Appel à la scène
+const isAppel = computed(() => post.value?.articleType === 'appel');
+const appelActive = computed(() => isAppel.value && post.value?.appelActive === true);
+const appealKindLabel = computed(() => APPEAL_KIND_LABELS[post.value?.appealKind || ''] || '');
+
+// Libellé lisible du type d'article (pour la description SEO par défaut)
+const articleTypeLabel = computed(() => ARTICLE_TYPE_LABELS[post.value?.articleType || ''] || 'Article');
 
 // Configuration SEO dynamique pour l'article
 const extractDescription = (body: any[]): string => {
@@ -143,14 +168,14 @@ useSeoMeta({
   description: () => {
     if (post.value?.body) {
       const extracted = extractDescription(post.value.body);
-      return extracted || `Lisez cet article ${post.value.articleType || ''} sur Breizh Metal`;
+      return extracted || `${articleTypeLabel.value} à lire sur Breizh Metal`;
     }
     return 'Découvrez cet article sur la scène metal bretonne';
   },
   ogTitle: () => post.value?.title || 'Article - Breizh Metal',
   ogDescription: () => {
     if (post.value?.body) {
-      return extractDescription(post.value.body) || `Article ${post.value.articleType || ''} sur Breizh Metal`;
+      return extractDescription(post.value.body) || `${articleTypeLabel.value} à lire sur Breizh Metal`;
     }
     return 'Découvrez cet article sur la scène metal bretonne';
   },
@@ -179,6 +204,15 @@ const formattedDate = computed(() => {
     <header class="relative bg-stone-800 text-white py-20 md:py-32">
       <!-- Contenu du header -->
       <div class="container mx-auto px-4 relative text-center">
+        <!-- Badges d'un appel à la scène -->
+        <div v-if="isAppel" class="flex flex-wrap justify-center gap-2 mb-6">
+          <span class="bg-stone-900 text-yellow-400 ring-1 ring-yellow-400/60 text-sm font-bold px-3 py-1 rounded-full">Appel à la scène</span>
+          <span v-if="appealKindLabel" class="bg-white/10 text-white text-sm font-semibold px-3 py-1 rounded-full">{{ appealKindLabel }}</span>
+          <span v-if="!appelActive" class="bg-white/10 text-white text-sm font-semibold px-3 py-1 rounded-full">Terminé</span>
+          <span v-else class="bg-white/10 text-white text-sm font-semibold px-3 py-1 rounded-full">
+            {{ post.endDate ? `Jusqu'au ${formatAppelDate(post.endDate)}` : 'Pas de date de fin' }}
+          </span>
+        </div>
         <h1 class="text-4xl md:text-6xl font-extrabold">{{ post.title }}</h1>
         <p class="mt-4 text-lg text-gray-300">
           Publié le {{ formattedDate }} 
@@ -191,6 +225,12 @@ const formattedDate = computed(() => {
     </header>
 
     <!-- 2. CORPS DE L'ARTICLE (Layout à 2 colonnes) -->
+    <!-- Fil d'Ariane d'un appel à la scène -->
+    <div v-if="isAppel" class="container mx-auto px-4 mt-6">
+      <NuxtLink to="/appels-a-la-scene" class="text-sm text-stone-600 hover:text-stone-900 transition-colors">
+        ← Tous les appels à la scène
+      </NuxtLink>
+    </div>
       <!-- Image de fond avec superposition sombre -->
       <div class="max-w-120 justify-center mx-auto mt-8">
         <NuxtImg
@@ -200,6 +240,28 @@ const formattedDate = computed(() => {
           class=""
         />
       </div>
+
+    <!-- Encart d'un appel à la scène (accroche + bouton, sous l'image) -->
+    <div v-if="isAppel" class="container mx-auto px-4 mt-8">
+      <div class="max-w-3xl mx-auto bg-[#fffbeb] border border-yellow-200 rounded-xl p-5 flex flex-wrap items-center justify-between gap-4">
+        <template v-if="appelActive">
+          <p class="text-stone-800 flex-1 min-w-[16rem]">{{ post.teaser || 'Breizh Metal relaie cet appel à la scène.' }}</p>
+          <a
+            v-if="post.ctaUrl && post.ctaLabel"
+            :href="post.ctaUrl"
+            target="_blank"
+            rel="noopener"
+            class="bg-stone-900 text-yellow-400 hover:bg-stone-700 font-semibold px-5 py-2.5 rounded-lg transition-colors"
+          >
+            {{ post.ctaLabel }}
+          </a>
+        </template>
+        <template v-else>
+          <p class="font-semibold text-stone-800">Cet appel est terminé.</p>
+          <NuxtLink to="/appels-a-la-scene" class="text-sm text-stone-600 hover:text-stone-900">Voir les appels en cours →</NuxtLink>
+        </template>
+      </div>
+    </div>
     <div class="container mx-auto px-4 mt-8 md:mt-12">
       <div class="flex flex-col lg:flex-row gap-8 lg:gap-12">
         
@@ -207,6 +269,20 @@ const formattedDate = computed(() => {
         <div class="w-full lg:w-2/3">
           <div v-if="post.body" class="max-w-none text-justify">
             <CustomSanityContent :blocks="post.body" />
+          </div>
+
+          <!-- Fin d'un appel à la scène : même bouton, centré -->
+          <div v-if="isAppel" class="mt-10 text-center">
+            <a
+              v-if="appelActive && post.ctaUrl && post.ctaLabel"
+              :href="post.ctaUrl"
+              target="_blank"
+              rel="noopener"
+              class="inline-block bg-stone-900 text-yellow-400 hover:bg-stone-700 font-semibold px-6 py-3 rounded-lg transition-colors"
+            >
+              {{ post.ctaLabel }}
+            </a>
+            <p v-else-if="!appelActive" class="font-semibold text-stone-800">Cet appel est terminé.</p>
           </div>
         </div>
         <AuthorSection 
@@ -216,7 +292,7 @@ const formattedDate = computed(() => {
         />
         
         <!-- Colonne Latérale (Infos contextuelles) -->
-        <aside class="w-full lg:w-1/3 lg:sticky lg:top-28 self-start">
+        <aside v-if="post.relatedBand || post.relatedVenue" class="w-full lg:w-1/3 lg:sticky lg:top-28 self-start">
           <div class="space-y-4">
             <h3 class="text-xl font-bold mb-4">En lien avec cet article</h3>
             
@@ -389,7 +465,4 @@ const formattedDate = computed(() => {
     </div>
   </article>
 
-  <div v-else class="text-center p-16">
-    <p>Article non trouvé.</p>
-  </div>
 </template>

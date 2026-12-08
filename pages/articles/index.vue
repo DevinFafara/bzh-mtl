@@ -31,11 +31,12 @@ const query = groq`*[_type == "post"] | order(publishedAt desc) {
   articleType,
   "author": author->name,
   publishedAt,
-  mainImage
+  mainImage,
+  ${APPEL_FIELDS}
 }`;
 
 // On exécute la requête
-const { data: posts } = await useSanityQuery<Post[]>(query);
+const { data: posts } = await useSanityQuery<Post[]>(query, { today: todayParis() });
 </script>
 
 <template>

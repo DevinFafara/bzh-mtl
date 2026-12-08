@@ -18,6 +18,12 @@ const { data: author, pending: pendingAuthor } = await useAsyncData(
   () => client.fetch(authorQuery, { slug: route.params.slug })
 );
 
+// Document inexistant : vraie 404 (page d'erreur error.vue) au lieu d'un message en 200.
+// fatal seulement côté client : en prod, Nitro masque le message des erreurs fatales (« Server Error »).
+if (!author.value) {
+  throw createError({ statusCode: 404, message: 'Auteur non trouvé', fatal: import.meta.client });
+}
+
 
 // 2. REQUÊTE POUR LES ARTICLES DE CET AUTEUR
 // On utilise un deuxième useAsyncData. Il attendra que le premier soit résolu.
@@ -82,10 +88,6 @@ const showImageModal = ref(false);
     </div>
   </div>
 
-  <!-- Message si l'auteur n'est pas trouvé -->
-  <div v-else class="text-center p-16">
-    <p>Auteur non trouvé...</p>
-  </div>
 
   <!-- Modal pour l'image agrandie -->
   <div 

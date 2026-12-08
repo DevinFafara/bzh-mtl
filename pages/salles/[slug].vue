@@ -66,7 +66,8 @@ const relatedPostsQuery = groq`*[_type == "post" && relatedVenue._ref == $venueI
   mainImage,
   publishedAt,
   articleType,
-  "author": author->name
+  "author": author->name,
+  ${APPEL_FIELDS}
 }`;
 
 // Requête unique pour tous les événements dans cette salle (avec support dateInfo)
@@ -83,9 +84,16 @@ const venueEventsQuery = groq`*[_type == "event" && venue.venueReference._ref ==
 
 const { data: venue } = await useSanityQuery<Venue>(query, { slug: route.params.slug });
 
+// Document inexistant : vraie 404 (page d'erreur error.vue) au lieu d'un message en 200.
+// fatal seulement côté client : en prod, Nitro masque le message des erreurs fatales (« Server Error »).
+if (!venue.value) {
+  throw createError({ statusCode: 404, message: 'Salle de concert non trouvée', fatal: import.meta.client });
+}
+
 // Requête pour les articles connexes (seulement si on a une salle)
 const { data: relatedPosts } = await useSanityQuery<RelatedPost[]>(relatedPostsQuery, { 
-  venueId: venue.value?._id || '' 
+  venueId: venue.value?._id || '',
+  today: todayParis()
 });
 
 // Requête pour tous les événements dans cette salle
@@ -384,9 +392,6 @@ useSeoMeta({
   </div>
 
   <!-- Message si la salle n'est pas trouvée -->
-  <div v-else class="text-center p-16">
-    <p>Salle de concert non trouvée...</p>
-  </div>
 </template>
 
 <style scoped>

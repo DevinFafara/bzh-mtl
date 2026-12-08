@@ -80,7 +80,8 @@ const detailsQuery = groq`
       mainImage,
       publishedAt,
       articleType,
-      "author": author->name
+      "author": author->name,
+      ${APPEL_FIELDS}
     },
     // Champs spécifiques pour les salles (venues)
     _type == "venue" => {
@@ -123,7 +124,7 @@ const performSearch = async (): Promise<SearchResult[]> => {
       .map((c) => c._id);
 
     const results = matchedIds.length
-      ? await sanity.fetch<SearchResult[]>(detailsQuery, { ids: matchedIds })
+      ? await sanity.fetch<SearchResult[]>(detailsQuery, { ids: matchedIds, today: todayParis() })
       : [];
 
     debugInfo.value = {

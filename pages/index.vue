@@ -54,8 +54,8 @@ interface Band {
   styles?: Array<{title: string}>;
 }
 
-// Requête pour les 3 dernières chroniques (tous types d'articles)
-const chroniquesQuery = groq`*[_type == "post"] | order(publishedAt desc) [0...3] {
+// Requête pour les 3 derniers articles (tous types sauf les appels à la scène, cf. AppelStrip)
+const chroniquesQuery = groq`*[_type == "post" && articleType != "appel"] | order(publishedAt desc) [0...3] {
   _id,
   title,
   "slug": slug.current,
@@ -180,6 +180,9 @@ onMounted(() => {
           <p>Aucun article disponible pour le moment.</p>
         </div>
       </section>
+
+      <!-- Appel à la scène mis en avant (masqué s'il n'y en a aucun) -->
+      <AppelStrip />
 
       <!-- Section Groupes à Découvrir -->
       <section class="mb-12" aria-labelledby="groupes-decouvrir">

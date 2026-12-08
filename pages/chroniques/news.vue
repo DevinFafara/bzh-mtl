@@ -20,6 +20,13 @@ interface QueryResult {
   total: number;
 }
 
+// Appel à la scène intercalé dans la liste (porte la date de la news qui le précède)
+type NewsItem = Post & { _groupDate?: string };
+
+interface AppelsResult {
+  enAvant: Post[];
+}
+
 // Pagination
 const currentPage = computed(() => {
   const page = parseInt(route.query.page as string) || 1;
@@ -43,8 +50,25 @@ const query = groq`{
   "total": count(*[_type == "post" && articleType == "news"])
 }`;
 
+// Appels à la scène mis en avant (intercalés en page 1)
+const appelsQuery = groq`{
+  "enAvant": *[_type == "post" && ${APPEL_EN_AVANT}] | order(publishedAt desc) {
+    _id,
+    title,
+    "slug": slug.current,
+    articleType,
+    mainImage,
+    publishedAt,
+    "author": author->name,
+    ${APPEL_FIELDS}
+  }
+}`;
+
 // 2. Créer une clé réactive pour forcer le rechargement
 const queryKey = computed(() => `news-${currentPage.value}`);
+
+// Client Sanity récupéré ici (le contexte Nuxt n'est plus garanti après un await dans le handler)
+const sanity = useSanity();
 
 // On exécute la requête avec pagination
 const { data, pending } = await useLazyAsyncData(queryKey, async () => {
@@ -52,20 +76,47 @@ const { data, pending } = await useLazyAsyncData(queryKey, async () => {
     offset: offset.value,
     limit: offset.value + itemsPerPage - 1
   });
-  return result.value;
+
+  // Rotation de l'ordre des appels (calculée côté serveur au rendu SSR), 3 au maximum
+  const appels = await sanity.fetch<AppelsResult>(appelsQuery, { today: todayParis() });
+  const enAvant = appels?.enAvant || [];
+  const k = appelRotation(enAvant.length);
+  const rotated = currentPage.value === 1
+    ? [...enAvant.slice(k), ...enAvant.slice(0, k)].slice(0, 3)
+    : [];
+
+  return { ...result.value, appels: rotated };
 });
 
 const posts = computed(() => Array.isArray(data.value?.posts) ? data.value.posts : []);
 const totalPosts = computed(() => data.value?.total || 0);
 const totalPages = computed(() => Math.ceil(totalPosts.value / itemsPerPage));
 
+// Page 1 uniquement : 1er appel en 2e position, puis un toutes les 6 news (3 max).
+// Les appels ne comptent ni dans le total ni dans la pagination.
+const displayItems = computed<NewsItem[]>(() => {
+  const appels = currentPage.value === 1 ? (data.value?.appels || []) : [];
+  const items: NewsItem[] = [];
+  let next = 0;
+  posts.value.forEach((post: Post, i: number) => {
+    items.push(post);
+    if (next < appels.length && i + 1 === 1 + 6 * next) {
+      items.push({ ...appels[next], _groupDate: post.publishedAt });
+      next++;
+    }
+  });
+  return items;
+});
+
 // Fonction pour grouper les posts par mois
 const postsByMonth = computed(() => {
-  const groups: { [key: string]: (Post & { monthLabel: string })[] } = {};
+  const groups: { [key: string]: (NewsItem & { monthLabel: string })[] } = {};
   
-  posts.value.forEach((post: Post) => {
-    if (post.publishedAt) {
-      const date = new Date(post.publishedAt);
+  // Un appel est rangé dans le mois de la news qui le précède
+  displayItems.value.forEach((post: NewsItem) => {
+    const groupDate = post._groupDate || post.publishedAt;
+    if (groupDate) {
+      const date = new Date(groupDate);
       const monthKey = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
       const monthLabel = date.toLocaleDateString('fr-FR', { 
         year: 'numeric', 
@@ -124,7 +175,7 @@ const nextPage = () => {
         <!-- Grille des posts pour ce mois -->
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8">
           <div v-for="post in monthPosts" :key="post._id">
-            <PostCard :post="post" />
+            <PostCard :post="post" :show-appel-end-date="false" />
           </div>
         </div>
       </div>
