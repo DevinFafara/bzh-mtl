@@ -209,9 +209,6 @@ const formattedDate = computed(() => {
           <span class="bg-stone-900 text-yellow-400 ring-1 ring-yellow-400/60 text-sm font-bold px-3 py-1 rounded-full">Appel à la scène</span>
           <span v-if="appealKindLabel" class="bg-white/10 text-white text-sm font-semibold px-3 py-1 rounded-full">{{ appealKindLabel }}</span>
           <span v-if="!appelActive" class="bg-white/10 text-white text-sm font-semibold px-3 py-1 rounded-full">Terminé</span>
-          <span v-else class="bg-white/10 text-white text-sm font-semibold px-3 py-1 rounded-full">
-            {{ post.endDate ? `Jusqu'au ${formatAppelDate(post.endDate)}` : 'Pas de date de fin' }}
-          </span>
         </div>
         <h1 class="text-4xl md:text-6xl font-extrabold">{{ post.title }}</h1>
         <p class="mt-4 text-lg text-gray-300">
